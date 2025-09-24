@@ -1,5 +1,6 @@
-// UID Bypass Forwarder - Thay thế Cloudflare Worker 2
-// Xử lý response packets
+// UID Bypass Forwarder - Vercel Implementation  
+// Port từ UIDBypass C# OnResponse method
+// Xử lý response packets từ MajorLogin endpoint
 
 module.exports = async function handler(req, res) {
     // Set CORS headers
@@ -30,14 +31,14 @@ module.exports = async function handler(req, res) {
             });
         }
         
-        // Log request for debugging
-        console.log('Forwarding response packet');
+        // Process immediately for minimal latency
         
         // Convert hex to buffer
         const responseData = Buffer.from(cipherHex, 'hex');
         
-        // Process response data
-        const processedData = await processResponse(responseData);
+        // UIDBypass response processing logic
+        // Port từ C# OnResponse method  
+        const processedData = await processLoginResponse(responseData);
         const processedHex = processedData.toString('hex').toLowerCase();
         
         return res.status(200).json({
@@ -57,16 +58,19 @@ module.exports = async function handler(req, res) {
     }
 }
 
-// Process response data
-async function processResponse(data) {
-    // This is a placeholder - implement actual response processing
-    // For security, this should mirror the request processing logic
+// UIDBypass response processing - Port từ C# source
+async function processLoginResponse(responseData) {
+    // TODO: Implement actual decrypt/modify/encrypt logic
+    // Hiện tại dùng placeholder để test connectivity
     
-    // Simple reverse XOR to match request processing
-    const processed = Buffer.from(data);
-    for (let i = 0; i < processed.length; i++) {
-        processed[i] ^= 0x42; // Same XOR key as processor
-    }
+    const processed = Buffer.from(responseData);
+    
+    // Placeholder response modification logic
+    // Thực tế cần:
+    // 1. Decrypt server response  
+    // 2. Parse response protobuf
+    // 3. Modify UID validation results
+    // 4. Re-encrypt for client
     
     return processed;
 }

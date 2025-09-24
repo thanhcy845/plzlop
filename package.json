@@ -1,7 +1,32 @@
 {
-  "name": "bypass-api",
-  "version": "1.0.0",
+  "name": "vercel-bypass-api",
+  "version": "2.0.0",
+  "description": "Advanced UID Bypass API with Anti-Detection - Vercel Deployment",
+  "main": "index.html",
+  "scripts": {
+    "start": "vercel dev",
+    "deploy": "vercel --prod",
+    "test": "node test/test-endpoints.js"
+  },
+  "dependencies": {
+    "@vercel/node": "^3.0.0"
+  },
+  "devDependencies": {
+    "vercel": "latest"
+  },
   "engines": {
     "node": ">=18.0.0"
-  }
+  },
+  "keywords": [
+    "bypass",
+    "api",
+    "vercel",
+    "serverless",
+    "anti-detection"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thanhcy845/plzlop.git"
+  },
+  "license": "MIT"
 }

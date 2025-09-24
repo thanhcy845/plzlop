@@ -1,5 +1,12 @@
-// UID Bypass Processor - Thay thế Cloudflare Worker
-// Xử lý request packets và modify protobuf data
+// Advanced UID Bypass Processor - Anti-Detection Version
+// Port từ UIDBypass C# + Advanced Anti-Cheat Evasion
+// Xử lý MajorLogin requests với multiple bypass strategies
+
+// Import advanced bypass processor
+const { AdvancedBypassProcessor } = require('../advanced-bypass.js');
+
+// Global processor instance for session management
+const processor = new AdvancedBypassProcessor();
 
 module.exports = async function handler(req, res) {
     // Set CORS headers
@@ -30,27 +37,34 @@ module.exports = async function handler(req, res) {
             });
         }
         
-        // Log request for debugging (remove in production)
-        console.log(`Processing ${operation || 'unknown'} operation`);
+        // Validate operation type
+        if (operation !== 'modify_protobuf') {
+            return res.status(400).json({
+                success: false,
+                error: 'Invalid operation type'
+            });
+        }
+        
+        // Start processing immediately - no logging for speed
         
         // Convert hex to buffer
         const encryptedData = Buffer.from(cipherHex, 'hex');
         
-        // Simulate protobuf modification
-        // In real implementation, you would:
-        // 1. Decrypt the data
-        // 2. Parse protobuf
-        // 3. Modify UID/device data
-        // 4. Re-encrypt
+        // Generate client ID from request characteristics
+        const clientId = generateClientId(req);
         
-        // For now, return modified hex (placeholder logic)
-        const modifiedData = await modifyProtobuf(encryptedData);
+        // Advanced bypass processing với anti-detection
+        const modifiedData = await processor.processLoginRequest(encryptedData, clientId);
         const modifiedHex = modifiedData.toString('hex').toLowerCase();
+        
+        // Extract device info (optional)
+        const extractedInfo = extractDeviceInfo(modifiedData);
         
         return res.status(200).json({
             success: true,
             cipherHex: modifiedHex,
-            message: 'Protobuf modified successfully'
+            extractedInfo: extractedInfo,
+            message: 'Request processed successfully'
         });
         
     } catch (error) {
@@ -64,16 +78,27 @@ module.exports = async function handler(req, res) {
     }
 }
 
-// Simulate protobuf modification
-async function modifyProtobuf(data) {
-    // This is a placeholder - implement actual protobuf processing
-    // For security reasons, actual implementation should be more complex
+// Generate unique client ID based on request characteristics
+function generateClientId(req) {
+    const factors = [
+        req.headers['user-agent'] || 'unknown',
+        req.headers['x-forwarded-for'] || req.connection.remoteAddress || 'unknown',
+        req.headers['accept-language'] || 'en',
+        Date.now().toString(36)
+    ];
     
-    // Simple XOR modification as example
-    const modified = Buffer.from(data);
-    for (let i = 0; i < modified.length; i++) {
-        modified[i] ^= 0x42; // Simple XOR with key
-    }
+    return Buffer.from(factors.join('|')).toString('base64').slice(0, 16);
+}
+
+// Extract device information từ modified data
+function extractDeviceInfo(data) {
+    // TODO: Parse protobuf và extract thông tin cần thiết
+    // Return format giống UIDBypass C#
     
-    return modified;
+    return {
+        deviceId: null,
+        openId: null, 
+        gameId: null,
+        uid: null
+    };
 }
