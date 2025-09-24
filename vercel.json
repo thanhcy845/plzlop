@@ -1,15 +1,5 @@
 {
   "version": 2,
-  "functions": {
-    "api/process.js": {
-      "runtime": "@vercel/node",
-      "maxDuration": 10
-    },
-    "api/forwarder.js": {
-      "runtime": "@vercel/node",
-      "maxDuration": 10
-    }
-  },
   "headers": [
     {
       "source": "/api/(.*)",
@@ -29,10 +19,6 @@
         {
           "key": "Cache-Control",
           "value": "no-cache, no-store, must-revalidate"
-        },
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow"
         }
       ]
     }

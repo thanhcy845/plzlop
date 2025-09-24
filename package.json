@@ -8,9 +8,7 @@
     "deploy": "vercel --prod",
     "test": "node test/test-endpoints.js"
   },
-  "dependencies": {
-    "@vercel/node": "^3.0.0"
-  },
+  "dependencies": {},
   "devDependencies": {
     "vercel": "latest"
   },
