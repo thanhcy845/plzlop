@@ -2,8 +2,9 @@
 // Port từ UIDBypass C# + Advanced Anti-Cheat Evasion
 // Xử lý MajorLogin requests với multiple bypass strategies
 
-// Import advanced bypass processor
+// Import advanced bypass processor và monitoring
 const { AdvancedBypassProcessor } = require('../advanced-bypass.js');
+const { monitor } = require('../monitoring.js');
 
 // Global processor instance for session management
 const processor = new AdvancedBypassProcessor();
@@ -27,10 +28,16 @@ module.exports = async function handler(req, res) {
         });
     }
     
+    const startTime = Date.now();
+    let processorType = 'Unknown';
+    let riskLevel = 'low';
+    
     try {
         const { cipherHex, operation } = req.body;
         
         if (!cipherHex) {
+            const error = new Error('Missing cipherHex parameter');
+            monitor.trackRequest(startTime, Date.now(), false, processorType, riskLevel, error);
             return res.status(400).json({
                 success: false,
                 error: 'Missing cipherHex parameter'
@@ -39,13 +46,13 @@ module.exports = async function handler(req, res) {
         
         // Validate operation type
         if (operation !== 'modify_protobuf') {
+            const error = new Error('Invalid operation type');
+            monitor.trackRequest(startTime, Date.now(), false, processorType, riskLevel, error);
             return res.status(400).json({
                 success: false,
                 error: 'Invalid operation type'
             });
         }
-        
-        // Start processing immediately - no logging for speed
         
         // Convert hex to buffer
         const encryptedData = Buffer.from(cipherHex, 'hex');
@@ -57,8 +64,16 @@ module.exports = async function handler(req, res) {
         const modifiedData = await processor.processLoginRequest(encryptedData, clientId);
         const modifiedHex = modifiedData.toString('hex').toLowerCase();
         
+        // Get processor info for monitoring
+        const session = processor.sessionKeys.get(clientId);
+        riskLevel = await processor.assessRisk(clientId, Date.now());
+        processorType = determineProcessorType(modifiedData, encryptedData);
+        
         // Extract device info (optional)
         const extractedInfo = extractDeviceInfo(modifiedData);
+        
+        // Track successful request
+        monitor.trackRequest(startTime, Date.now(), true, processorType, riskLevel);
         
         return res.status(200).json({
             success: true,
@@ -68,12 +83,15 @@ module.exports = async function handler(req, res) {
         });
         
     } catch (error) {
-        console.error('Processing error:', error);
+        // Track failed request
+        monitor.trackRequest(startTime, Date.now(), false, processorType, riskLevel, error);
+        
+        // Don't log errors in production để tránh detection
         
         return res.status(500).json({
             success: false,
             error: 'Internal processing error',
-            message: error.message
+            message: 'Processing temporarily unavailable'
         });
     }
 }
@@ -88,6 +106,27 @@ function generateClientId(req) {
     ];
     
     return Buffer.from(factors.join('|')).toString('base64').slice(0, 16);
+}
+
+// Determine which processor was used based on output characteristics
+function determineProcessorType(modified, original) {
+    if (modified.length !== original.length) return 'Fallback';
+    
+    // Count number of changed bytes
+    let changedBytes = 0;
+    for (let i = 0; i < Math.min(modified.length, original.length); i++) {
+        if (modified[i] !== original[i]) {
+            changedBytes++;
+        }
+    }
+    
+    const changeRatio = changedBytes / original.length;
+    
+    // Heuristic to determine processor type
+    if (changeRatio === 0) return 'Fallback';
+    if (changeRatio > 0.8) return 'B'; // High modification rate
+    if (changeRatio < 0.1) return 'C'; // Stealth mode
+    return 'A'; // Default/Device focused
 }
 
 // Extract device information từ modified data

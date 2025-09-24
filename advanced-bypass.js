@@ -29,29 +29,44 @@ class AdvancedBypassProcessor {
 
     // Main bypass processing with anti-detection
     async processLoginRequest(encryptedData, clientId) {
-        const sessionKey = this.generateSessionKey(clientId);
-        const requestId = this.getRequestCounter(clientId);
+        const startTime = Date.now();
         
-        // 1. Anti-Pattern Detection
-        await this.addRandomDelay();
-        
-        // 2. Dynamic Protocol Selection
-        const processor = this.selectProcessor(requestId);
-        
-        // 3. Traffic Mimicking
-        const mimicData = this.generateMimicTraffic(encryptedData);
-        
-        // 4. Advanced Protobuf Modification
-        const modifiedData = await processor.processProtobuf(
-            encryptedData, 
-            sessionKey, 
-            requestId
-        );
-        
-        // 5. Anti-Replay Protection
-        this.updateSessionState(clientId, modifiedData);
-        
-        return modifiedData;
+        try {
+            const sessionKey = this.generateSessionKey(clientId);
+            const requestId = this.getRequestCounter(clientId);
+            
+            // 1. Risk Assessment
+            const riskLevel = await this.assessRisk(clientId, startTime);
+            
+            // 2. Dynamic Delay based on risk
+            await this.addSmartDelay(riskLevel);
+            
+            // 3. Processor Selection với risk consideration
+            const processor = this.selectOptimalProcessor(requestId, riskLevel);
+            
+            // 4. Advanced Protobuf Processing
+            const modifiedData = await processor.processProtobuf(
+                encryptedData, 
+                sessionKey, 
+                requestId,
+                riskLevel
+            );
+            
+            // 5. Session State Update
+            this.updateSessionState(clientId, modifiedData, startTime);
+            
+            // 6. Quality Assurance
+            if (!this.validateOutput(modifiedData, encryptedData)) {
+                throw new Error('Output validation failed');
+            }
+            
+            return modifiedData;
+            
+        } catch (error) {
+            // Fallback to minimal processing on error
+            console.error('Advanced processing failed, using fallback:', error.message);
+            return this.fallbackProcessing(encryptedData);
+        }
     }
 
     // Dynamic processing delay để tránh pattern detection
@@ -200,6 +215,79 @@ class AdvancedBypassProcessor {
         const current = this.requestCounters.get(clientId) || 0;
         this.requestCounters.set(clientId, current + 1);
         return current + 1;
+    }
+
+    // Enhanced risk assessment
+    async assessRisk(clientId, timestamp) {
+        const session = this.sessionKeys.get(clientId);
+        if (!session) return 'low';
+        
+        const timeSinceLastRequest = timestamp - (session.lastProcessed || 0);
+        const requestFrequency = session.requestCount / ((timestamp - session.created) / 1000);
+        
+        // High frequency = high risk
+        if (requestFrequency > 2) return 'high';
+        if (requestFrequency > 1) return 'medium';
+        if (timeSinceLastRequest < 1000) return 'medium';
+        
+        return 'low';
+    }
+
+    // Smart delay based on risk level
+    async addSmartDelay(riskLevel) {
+        const delays = {
+            'low': [30, 80],
+            'medium': [80, 150], 
+            'high': [150, 300]
+        };
+        
+        const [min, max] = delays[riskLevel] || delays.low;
+        const delay = Math.random() * (max - min) + min;
+        
+        return new Promise(resolve => setTimeout(resolve, delay));
+    }
+
+    // Enhanced processor selection
+    selectOptimalProcessor(requestId, riskLevel) {
+        const processors = [
+            new ProtobufProcessor_A(),
+            new ProtobufProcessor_B(), 
+            new ProtobufProcessor_C(),
+            new FallbackProcessor()
+        ];
+
+        let index;
+        if (riskLevel === 'high') {
+            // Use stealth processor for high risk
+            index = 2; // Processor_C (Stealth)
+        } else {
+            // Normal rotation for low/medium risk
+            const prime = riskLevel === 'medium' ? 19 : 17;
+            const salt = Date.now() % 1000;
+            index = (requestId * prime + salt) % 4;
+        }
+        
+        return processors[index];
+    }
+
+    // Output validation
+    validateOutput(modified, original) {
+        if (!modified || modified.length === 0) return false;
+        if (modified.length !== original.length) return false;
+        return true;
+    }
+
+    // Fallback processing
+    fallbackProcessing(data) {
+        // Minimal processing when advanced algorithms fail
+        const processed = Buffer.from(data);
+        
+        // Simple obfuscation
+        for (let i = 0; i < Math.min(processed.length, 8); i++) {
+            processed[i] ^= 0x37;
+        }
+        
+        return processed;
     }
 }
 
